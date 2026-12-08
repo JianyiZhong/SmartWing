@@ -1,0 +1,38 @@
+{
+  "name": "@smartwing/app-phone",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-navigation/bottom-tabs": "7.22.0",
+    "@react-navigation/native": "7.5.2",
+    "@react-navigation/stack": "7.12.2",
+    "lucide-react-native": "0.545.0",
+    "react": "19.0.0",
+    "react-native": "0.79.5",
+    "react-native-gesture-handler": "2.24.0",
+    "react-native-linear-gradient": "2.8.3",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-svg": "15.11.2",
+    "@smartwing/core-model": "*",
+    "@smartwing/core-designsystem": "*",
+    "@smartwing/core-navigation": "*",
+    "@smartwing/core-state": "*",
+    "@smartwing/core-datastore": "*",
+    "@smartwing/feature-home-phone": "*",
+    "@smartwing/feature-follow-phone": "*",
+    "@smartwing/feature-map-phone": "*",
+    "@smartwing/feature-tasks-phone": "*",
+    "@smartwing/feature-journal-phone": "*",
+    "@smartwing/feature-lens-phone": "*",
+    "@smartwing/feature-settings-phone": "*",
+    "@smartwing/feature-family-phone": "*"
+  },
+  "scripts": {
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "start": "react-native start",
+    "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output build/index.android.bundle --assets-dest build/res"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+scripts/
+
+# 原生工程与构建产物不参与 JS lint
+apps/*/android/
+apps/*/ios/
+apps/*/build/
+packages/*/build/
+packages/*/*/*/build/

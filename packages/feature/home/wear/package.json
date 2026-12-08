@@ -1,0 +1,13 @@
+{
+  "name": "@smartwing/feature-home-wear",
+  "version": "0.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "dependencies": {
+    "react": "19.0.0",
+    "react-native": "0.79.5",
+    "@smartwing/core-model": "*"
+  }
+}

@@ -1,0 +1,12 @@
+pluginManagement { includeBuild("../../../node_modules/@react-native/gradle-plugin") }
+plugins { id("com.facebook.react.settings") }
+
+// CLI 自动链接在 app 目录执行；monorepo 下 node_modules 提升到了仓库根目录。
+def reactNativeCli = new File(settingsDir, "../../../node_modules/react-native/cli.js").canonicalFile
+extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+    ex.autolinkLibrariesFromCommand(["node", reactNativeCli.absolutePath, "config"])
+}
+
+rootProject.name = 'SmartWingPhone'
+include ':app'
+includeBuild('../../../node_modules/@react-native/gradle-plugin')

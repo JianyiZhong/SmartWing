@@ -1,0 +1,19 @@
+{
+  "name": "@smartwing/core-designsystem",
+  "version": "0.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "dependencies": {
+    "react": "19.0.0",
+    "react-native": "0.79.5",
+    "lucide-react-native": "0.545.0",
+    "react-native-linear-gradient": "2.8.3",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-svg": "15.11.2",
+    "@smartwing/core-model": "*",
+    "@smartwing/core-navigation": "*",
+    "@smartwing/core-state": "*"
+  }
+}

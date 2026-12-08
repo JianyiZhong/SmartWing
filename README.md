@@ -34,33 +34,48 @@
 ### 安装与启动
 
 ```powershell
-cd "E:\研\研一\软创\SmartWing"
+cd "E:\Postgraduate\Seanson1\SoftwareRace\SmartWing"
 npm install
 
-# 终端 1：Metro
+# 终端 1：Metro（手机）
 npm start
 
 # 终端 2：Android 模拟器或真机
 npm run android
 ```
 
-如果 Android SDK 不在默认位置，请在 `android/local.properties` 中配置：
+手表端（Wear OS 模拟器/真机）：
+
+```powershell
+npm run start:wear     # 终端 1：手表 Metro
+npm run android:wear   # 终端 2：手表 Debug
+```
+
+如果 Android SDK 不在默认位置，请在两个 App 的原生目录中分别配置 `local.properties`：
 
 ```properties
+# apps/phone/android/local.properties
+sdk.dir=E\:\\AndroidSDK
+
+# apps/wear/android/local.properties
 sdk.dir=E\:\\AndroidSDK
 ```
 
 ### 校验命令
 
 ```powershell
-npm run typecheck     # TypeScript 类型检查
-npm test              # 领域逻辑单元测试
-npm run bundle:android # 生成 Android JS Bundle，验证打包
+npm run check:boundaries  # 依赖方向 / 循环依赖
+npm run typecheck         # 全仓库 TypeScript 类型检查
+npm test                  # 领域逻辑单元测试
+npm run lint              # ESLint
+npm run bundle:android    # 生成手机 JS Bundle，验证打包
+npm run bundle:wear       # 生成手表 JS Bundle，验证打包
+npm run verify            # 依次执行边界校验、类型检查、单测
 ```
 
 ### Windows 构建注意事项
 
-本项目位于包含中文的路径。已在 `android/gradle.properties` 中做如下适配，通常可以直接构建：
+本项目位于包含中文的路径。已在 `apps/phone/android/gradle.properties`（手表端同文件名）中做如下适配，通常可以直接构建：
 
 ```properties
 android.overridePathCheck=true
@@ -69,12 +84,13 @@ org.gradle.java.installations.paths=D:/Java/jdk-17.0.9
 ```
 
 - **JDK 17**：React Native 0.79 的 Gradle 插件使用 Java 17 工具链。若本机 JDK 17 不在 `D:/Java/jdk-17.0.9`，请修改上面的路径，或删除该行并用 `JAVA_HOME` 指向 JDK 17。
-- **Maven 镜像**：`android/build.gradle` 已优先使用阿里云聚合仓库，避免 Maven Central 下载超时。
+- **Maven 镜像**：`apps/phone/android/build.gradle` 与 `apps/wear/android/build.gradle` 已优先使用阿里云聚合仓库，避免 Maven Central 下载超时。
 - **依赖安装**：项目根目录的 `.npmrc` 开启了 `legacy-peer-deps`。React Navigation 的 UI 栈不需要 `react-native-screens`，而新版 screens 与 RN 0.79 的原生编译不兼容；请不要手动安装该包。
+- **node_modules 位置**：Monorepo 的依赖被 npm 提升到仓库根 `node_modules`，两个 Android 工程已通过 `settings.gradle` / `react {}` 显式指向根目录，不要改回 `../node_modules`。
 - **Metro**：如果文件监听在中文路径下出现 `walker.js` 的 `ENOENT`（常见于编辑器使用临时文件保存），可把项目复制/链接到纯英文路径后运行 Metro，例如：
 
   ```powershell
-  robocopy "E:\研\研一\软创\SmartWing" "E:\SmartWingRun" /E /XD .git build android\build
+  robocopy "E:\Postgraduate\Seanson1\SoftwareRace\SmartWing" "E:\SmartWingRun" /E /XD .git build android\build node_modules
   cd E:\SmartWingRun
   npm install
   npm start
@@ -82,7 +98,7 @@ org.gradle.java.installations.paths=D:/Java/jdk-17.0.9
 
   业务代码与设计文件仍以本目录为准，测试副本仅用于启动 Metro。
 
-构建产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。
+手机 Debug 产物位于 `apps/phone/android/app/build/outputs/apk/debug/app-debug.apk`，手表产物位于 `apps/wear/android/app/build/outputs/apk/debug/app-debug.apk`。
 
 ### 本机缓存位置
 
@@ -110,11 +126,11 @@ dist/SmartWing-1.0.0-release.apk
 - 重新生成：
 
   ```powershell
-  cd android
+  cd apps/phone/android
   .\gradlew assembleRelease
   ```
 
-  产物位于 `android/app/build/outputs/apk/release/app-release.apk`。
+  产物位于 `apps/phone/android/app/build/outputs/apk/release/app-release.apk`。
 
 
 ---
@@ -157,32 +173,46 @@ dist/SmartWing-1.0.0-release.apk
 
 ## 3. 工程结构
 
+项目采用 **npm workspaces Monorepo**：应用模块只做组装，共享逻辑下沉到 `packages/core`，业务页面按 feature 拆分。完整说明见 [`docs/MONOREPO.md`](docs/MONOREPO.md)。
+
 ```text
 SmartWing/
-├─ App.tsx                     # 应用入口与全局覆盖层
-├─ index.js                    # 注册组件、初始化手势库
-├─ src/
-│  ├─ assets/images/           # 由 Demo WebP 转换的产品图与场景图
-│  ├─ components/              # 可复用 UI：图标、底栏、抽屉、地图、点云等
-│  ├─ data/scenes.ts           # 场景、文案、状态名、示例指令
-│  ├─ domain/
-│  │  ├─ workflow.ts           # 语义解析、任务状态机、结果生成、归档（纯函数）
-│  │  └─ format.ts             # 日期/时长格式化
-│  ├─ navigation/              # 路由类型、RootNavigator、全局 navigationRef
-│  ├─ screens/                 # 首页/伴随/探索/记录/设置等页面
-│  ├─ store/AppContext.tsx     # 单一状态源、持久化、演示定时器、全局动作
-│  └─ theme/                   # 颜色、字号、间距、圆角、阴影
-├─ __tests__/workflow.test.ts  # 领域逻辑单元测试
-└─ android/                    # 原生工程
+├─ package.json                 # workspaces、统一脚本、共享 devDependencies
+├─ tsconfig.json                # 全仓库类型检查
+├─ scripts/check-boundaries.mjs # 依赖方向守卫
+├─ apps/
+│  ├─ phone/                    # 手机端：App.tsx、导航、android/、ios/
+│  └─ wear/                     # 手表端：App.tsx、Wear OS android/
+├─ packages/
+│  ├─ core/
+│  │  ├─ model/                 # 纯 TS：类型、状态机、格式化、文案常量
+│  │  ├─ navigation/            # 路由参数类型 + 全局 navigationRef
+│  │  ├─ datastore/             # AsyncStorage 读取/写入、启动恢复
+│  │  ├─ state/                 # AppContext、全局动作、演示定时器
+│  │  ├─ designsystem/          # 主题、基础组件、抽屉、场景图片
+│  │  └─ sync/                  # 手机 ↔ 手表消息协议与传输接口
+│  ├─ feature/
+│  │  ├─ home/phone/            # 首页、分类页
+│  │  ├─ follow/phone/          # 伴随首页、准备、执行
+│  │  ├─ map/phone/             # 地图选点、轨迹导航
+│  │  ├─ tasks/phone/           # 记录列表、任务详情
+│  │  ├─ journal/phone/         # 日记、行程、出行
+│  │  ├─ lens/phone/            # 观察手记
+│  │  ├─ settings/phone/        # 设备与设置
+│  │  ├─ family/phone/          # 家庭空间
+│  │  └─ home/wear/             # 手表首页（精简）
+│  └─ testing/                  # 共享测试 fixture
+└─ docs/
 ```
 
 ### 分层原则
 
-1. **领域逻辑与 UI 分离**：`domain/workflow.ts` 只包含纯函数，任务如何推进、结果如何生成不依赖 React；可独立测试，也便于替换真实设备数据。
-2. **单一数据源**：所有任务、设备预设、权限、空间记忆、行程集中在 `AppContext`；页面通过动作修改状态，不直接改任务对象。
-3. **副作用集中**：持久化（AsyncStorage）、演示状态机定时器、全局 Toast 都在 Provider 内处理。
-4. **设计令牌统一**：颜色、字号、圆角、阴影集中在 `theme/`，避免页面各自硬编码。
-5. **渐进式设备接入**：相机、图传、点云、手表等以组件占位与明确的状态文案呈现，后续可替换为原生模块。
+1. **单向依赖**：`app → feature/phone → core`；feature 之间、core → feature 均禁止。`npm run check:boundaries` 会校验包名导入、跨包相对路径与循环依赖。
+2. **应用只做组装**：`apps/phone` 负责 Provider、导航与全局抽屉；`apps/wear` 负责手表 Provider 与首页挂载。页面实现都在 feature 包里。
+3. **领域逻辑与 UI 分离**：`core/model` 是零依赖纯 TS，任务状态机、语义解析、结果生成可独立测试；`core/state` 只负责把纯函数接到 React。
+4. **持久化独立**：AsyncStorage 的键名、读取与“刷新后中止未完成任务”的逻辑集中在 `core/datastore`，Provider 不直接碰存储实现。
+5. **设计令牌统一**：颜色、字号、圆角、阴影在 `core/designsystem`，页面与抽屉共用。
+6. **渐进式设备接入**：相机、图传、点云、手表同步等以组件占位与明确状态文案呈现；`core/sync` 已定义协议与 `WearLink` 接口，原生 Data Layer 模块接入后替换实现即可。
 
 ---
 
@@ -222,19 +252,19 @@ SmartWing/
 
 | Demo 文件 / 路由 | React Native 实现 |
 | --- | --- |
-| `app.js` 的 `homeScreen` | `screens/HomeScreen.tsx` |
-| `followScreen` / `followPreparation` | `screens/FollowScreen.tsx` / `FollowPrepareScreen.tsx` |
-| `liveFlightPanel`、`companionCamera` | `screens/FollowSessionScreen.tsx` |
-| `resultPanel`、`journalScreen` | `FollowSessionScreen` 结果区 / `screens/JournalScreen.tsx` |
-| `mapScreen`、`explorationReport` | `screens/MapScreen.tsx` / `TaskDetailScreen.tsx` |
-| `tasksScreen`、`outingsScreen`、`archiveCategory` | `screens/TasksScreen.tsx` / `OutingsScreen.tsx` / `CategoryScreen.tsx` |
-| `fieldStudio`（观察手记） | `screens/LensScreen.tsx` |
-| `tripBook`（行程手册） | `screens/TripsScreen.tsx` |
-| `familyScreen`、`demoMapView(home)` | `screens/FamilyScreen.tsx` |
-| `profileDetails` | `screens/SettingsScreen.tsx` |
-| `modal` / `commandCard` / `shareContent` | `components/Sheet.tsx` / `AssistantSheet.tsx` / `ShareSheet.tsx` |
-| `map.js` 的离线示意图 | `components/Maps.tsx` |
-| `terrainView` 点云示意 | `components/PointCloud.tsx` |
+| `app.js` 的 `homeScreen` | `packages/feature/home/phone/src/HomeScreen.tsx` |
+| `followScreen` / `followPreparation` | `packages/feature/follow/phone/src/FollowScreen.tsx` / `FollowPrepareScreen.tsx` |
+| `liveFlightPanel`、`companionCamera` | `packages/feature/follow/phone/src/FollowSessionScreen.tsx` |
+| `resultPanel`、`journalScreen` | `FollowSessionScreen` 结果区 / `packages/feature/journal/phone/src/JournalScreen.tsx` |
+| `mapScreen`、`explorationReport` | `packages/feature/map/phone/src/MapScreen.tsx` / `packages/feature/tasks/phone/src/TaskDetailScreen.tsx` |
+| `tasksScreen`、`outingsScreen`、`archiveCategory` | `packages/feature/tasks/phone/src/TasksScreen.tsx` / `packages/feature/journal/phone/src/OutingsScreen.tsx` / `packages/feature/home/phone/src/CategoryScreen.tsx` |
+| `fieldStudio`（观察手记） | `packages/feature/lens/phone/src/LensScreen.tsx` |
+| `tripBook`（行程手册） | `packages/feature/journal/phone/src/TripsScreen.tsx` |
+| `familyScreen`、`demoMapView(home)` | `packages/feature/family/phone/src/FamilyScreen.tsx` |
+| `profileDetails` | `packages/feature/settings/phone/src/SettingsScreen.tsx` |
+| `modal` / `commandCard` / `shareContent` | `packages/core/designsystem/src/components/Sheet.tsx` / `apps/phone/src/overlays/AssistantSheet.tsx` / `ShareSheet.tsx` |
+| `map.js` 的离线示意图 | `packages/core/designsystem/src/components/Maps.tsx` |
+| `terrainView` 点云示意 | `packages/core/designsystem/src/components/PointCloud.tsx` |
 
 视觉上保留 Demo 的核心语言：大字号编辑感标题、黑/白/灰基底、青柠强调色、大圆角卡片、浮动胶囊底栏、底部抽屉。图片由 Demo 的 WebP 转为 JPG/PNG 复用。
 
@@ -267,4 +297,4 @@ SmartWing/
 
 ## 8. 素材与许可
 
-产品与场景图片来自项目 `demo/app/assets`（ImageGen 生成），已在 `src/assets/images` 中转换为移动端格式。图标使用 [Lucide](https://lucide.dev/)（ISC License），通过 `lucide-react-native` 引入。
+产品与场景图片来自项目 `demo/app/assets`（ImageGen 生成），已在 `packages/core/designsystem/src/assets/images` 中转换为移动端格式。图标使用 [Lucide](https://lucide.dev/)（ISC License），通过 `lucide-react-native` 引入。

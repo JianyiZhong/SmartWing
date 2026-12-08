@@ -1,3 +1,23 @@
 {
-  "extends": "@react-native/typescript-config/tsconfig.json"
+  "extends": "@react-native/typescript-config/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "apps/phone/**/*.ts",
+    "apps/phone/**/*.tsx",
+    "apps/wear/**/*.ts",
+    "apps/wear/**/*.tsx",
+    "packages/**/*.ts",
+    "packages/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/node_modules",
+    "**/build",
+    "apps/*/android",
+    "apps/*/ios",
+    "dist"
+  ]
 }
