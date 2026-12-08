@@ -6,8 +6,10 @@
   "types": "src/index.ts",
   "react-native": "src/index.ts",
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@smartwing/core-model": "*",
     "react": "19.0.0",
     "react-native": "0.79.5",
-    "@smartwing/core-model": "*"
+    "react-native-svg": "15.11.2"
   }
 }

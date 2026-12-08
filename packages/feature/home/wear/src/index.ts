@@ -1,2 +1,8 @@
-export { WearHomeScreen } from './WearHomeScreen';
-export type { WearHomeProps } from './WearHomeScreen';
+export {WatchApp} from './WatchApp';
+export {useWatchSession, WatchSessionProvider} from './session/WatchSession';
+export type {
+  WatchActivity,
+  WatchActivityKind,
+  WatchDevice,
+  WatchMedia,
+} from './types';

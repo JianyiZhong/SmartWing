@@ -2,7 +2,7 @@
 
 基于 **React Native 0.79 + TypeScript** 开发的手机端应用，对应《智翼产品功能说明书》与 `demo/app` 的移动端交互。App 作为手机与无人机协同的统一入口，覆盖家庭智能助手、智能伴随记录、户外安全探索三类场景，并共用设备状态、任务确认、结果查看与活动记录能力。
 
-> 当前版本面向交互演示与前端联调：界面、状态机、地图选点、语义指令解析、图片问答、分享卡、空间记忆等均可在本机运行；真实图传、飞控、点云重建、蓝牙手表联动等设备能力保留接口与占位，后续接入。
+> 当前版本面向交互演示与前端联调：手机端界面、状态机、地图选点、语义指令解析、图片问答、分享卡与空间记忆，以及手表端表盘、活动、取景、相册、配对与腕上助手均可在本机运行；真实图传、飞控、点云重建与手机-手表同步等设备能力保留接口与占位，后续接入。
 
 ## 界面预览
 
@@ -47,9 +47,16 @@ npm run android
 手表端（Wear OS 模拟器/真机）：
 
 ```powershell
-npm run start:wear     # 终端 1：手表 Metro
-npm run android:wear   # 终端 2：手表 Debug
+npm run start:wear     # 终端 1：手表 Metro，固定 8082 端口
+npm run android:wear   # 终端 2：手表 Debug，构建/安装/启动并使用 8082
+
+# 若 adb reverse 未自动生效：
+adb reverse tcp:8082 tcp:8082
 ```
+
+手表使用独立入口 `apps/wear/index.wear.js`，注册组件名固定为 `SmartWing`；`apps/wear/android` 的 `MainActivity.getMainComponentName()` 与 `MainApplication.getJSMainModuleName()` 分别返回 `SmartWing` / `index.wear`。手机端仍使用 8081 与 `index.js`，两端互不覆盖。
+
+`npm run android:wear` 由 `scripts/run-wear.mjs` 执行：优先使用 Wear OS 设备，没有设备时启动 AVD，等待开机完成后再安装，并自动执行 `adb reverse tcp:8082`。本机若只有手机 AVD，会提示“手机预览”；正式验证请创建 Wear OS 圆形模拟器。
 
 如果 Android SDK 不在默认位置，请在两个 App 的原生目录中分别配置 `local.properties`：
 
@@ -118,19 +125,21 @@ npm 缓存通过 `npm config set cache E:\npm-cache` 指向 E 盘。旧路径 `C
 已生成可独立安装的 Release 包（内嵌 JS Bundle，无需 Metro）：
 
 ```text
-dist/SmartWing-1.0.0-release.apk
+dist/SmartWing-1.0.0-release.apk        # 手机端
+dist/SmartWing-Wear-1.0.0-release.apk   # 手表端（Wear OS）
 ```
 
 - 使用 RN 模板的 debug keystore 签名，仅用于演示与验收，不可用于正式发布。
+- 手机端与手表端是两个独立 APK，可分别安装到手机与手表；手表 APK 声明了 `android.hardware.type.watch`，不能安装到普通手机。
 - Release 包包含当前全部演示逻辑；真实设备能力仍为占位。
 - 重新生成：
 
   ```powershell
-  cd apps/phone/android
-  .\gradlew assembleRelease
+  cd apps/phone/android; .\gradlew assembleRelease
+  cd apps/wear/android;  .\gradlew assembleRelease
   ```
 
-  产物位于 `apps/phone/android/app/build/outputs/apk/release/app-release.apk`。
+  产物分别位于两个 App 的 `app/build/outputs/apk/release/app-release.apk`。
 
 
 ---
@@ -182,7 +191,7 @@ SmartWing/
 ├─ scripts/check-boundaries.mjs # 依赖方向守卫
 ├─ apps/
 │  ├─ phone/                    # 手机端：App.tsx、导航、android/、ios/
-│  └─ wear/                     # 手表端：App.tsx、Wear OS android/
+│  └─ wear/                     # 手表端：App.tsx、Wear OS android/（表盘/活动/取景）
 ├─ packages/
 │  ├─ core/
 │  │  ├─ model/                 # 纯 TS：类型、状态机、格式化、文案常量
@@ -200,7 +209,7 @@ SmartWing/
 │  │  ├─ lens/phone/            # 观察手记
 │  │  ├─ settings/phone/        # 设备与设置
 │  │  ├─ family/phone/          # 家庭空间
-│  │  └─ home/wear/             # 手表首页（精简）
+│  │  └─ home/wear/             # 手表端完整交互（表盘/活动/取景/相册/配对/助手）
 │  └─ testing/                  # 共享测试 fixture
 └─ docs/
 ```
@@ -246,6 +255,16 @@ SmartWing/
 - 设备预设（正常/未连接/电量低/定位失败）与任务结果预设。
 - 权限开关、本机记录统计、重置演示数据、手表配对码入口。
 
+### 手表端（Wear OS）
+- 表盘：日期/时间、飞行器连接、电量与飞行锁，一键绑定手机或继续活动。
+- 活动三页：任务控制（暂停/继续、新分段、标记、结束）、当前计时与分段弧、活动数据与分段趋势。
+- 取景器：腕上快门、3 秒延时、长按录像、拍摄计数与最近影像回看。
+- 腕上影像：照片/录像网格、单张预览、收藏。
+- 手机配对：6 位配对码、绑定状态与解除绑定（演示环境任意 6 位数字）。
+- 腕上助手：本地规则响应拍照、标记、录像提示与同步状态。
+- 近期活动：最近一次已完成活动的时长、拍摄与分段摘要。
+- 圆形安全区、返回键回退顺序、AsyncStorage 本地持久化已处理；详细说明见 [`docs/WATCH.md`](docs/WATCH.md)。
+
 ---
 
 ## 5. 与 Demo 的对应关系
@@ -265,6 +284,8 @@ SmartWing/
 | `modal` / `commandCard` / `shareContent` | `packages/core/designsystem/src/components/Sheet.tsx` / `apps/phone/src/overlays/AssistantSheet.tsx` / `ShareSheet.tsx` |
 | `map.js` 的离线示意图 | `packages/core/designsystem/src/components/Maps.tsx` |
 | `terrainView` 点云示意 | `packages/core/designsystem/src/components/PointCloud.tsx` |
+| `demo/watch` 表盘 / 活动三页 / 取景器 | `packages/feature/home/wear/src/screens/` |
+| `demo/watch` 配对 / 相册 / 最近活动 / 腕上助手 | `packages/feature/home/wear/src/sheets/` |
 
 视觉上保留 Demo 的核心语言：大字号编辑感标题、黑/白/灰基底、青柠强调色、大圆角卡片、浮动胶囊底栏、底部抽屉。图片由 Demo 的 WebP 转为 JPG/PNG 复用。
 
@@ -279,7 +300,7 @@ SmartWing/
 | 飞控 / 遥测 | 本地演示状态机 | 接入设备 SDK、实时遥测与安全策略 |
 | 点云 / ODOM | SVG 示意与样例指标 | 接入回传包解析与三维渲染 |
 | 高德地图 | 降级为离线示意 | 配置 JS/Android Key，接入地图 SDK |
-| 手表联动 | 配对码入口与状态展示 | 蓝牙/宿主通道同步任务快照 |
+| 手表联动 | 手表端表盘/活动/取景/相册/配对已实现（本地演示状态） | 接入 Wearable Data Layer，与手机任务快照双向同步 |
 | 语音识别 | 演示识别结果 | 接入系统语音或云端 ASR |
 | 图片问答 | 本地样例回答 | 接入多模态模型与真实影像 |
 | 多人协作 | 入口与文案 | 账号、权限与实时同步 |

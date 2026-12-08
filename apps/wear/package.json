@@ -2,20 +2,17 @@
   "name": "@smartwing/app-wear",
   "version": "0.0.0",
   "private": true,
-  "main": "index.js",
+  "main": "index.wear.js",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
-    "@react-navigation/native": "7.5.2",
+    "@smartwing/feature-home-wear": "*",
     "react": "19.0.0",
     "react-native": "0.79.5",
-    "@smartwing/core-model": "*",
-    "@smartwing/core-state": "*",
-    "@smartwing/core-sync": "*",
-    "@smartwing/feature-home-wear": "*"
+    "react-native-svg": "15.11.2"
   },
   "scripts": {
-    "android": "react-native run-android",
-    "start": "react-native start",
-    "bundle:wear": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output build/index.android.bundle --assets-dest build/res"
+    "android": "node ../../scripts/run-wear.mjs",
+    "start": "react-native start --port 8082",
+    "bundle:wear": "react-native bundle --platform android --dev false --entry-file index.wear.js --bundle-output build/index.android.bundle --assets-dest build/res"
   }
 }

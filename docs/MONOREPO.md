@@ -7,7 +7,7 @@
 本项目现有代码是 **React Native 0.79 + TypeScript**（`apps/phone`，约 9,000 行 TS/TSX），业务逻辑全部在 JS 侧；`android/` 只是 RN 的原生宿主壳。因此：
 
 - **共享逻辑下沉到 `packages/core/*`**：用 TypeScript 包而不是 Gradle 模块，手机端与手表端可以真正复用同一份状态机、模型与文案。
-- **每个 App 保留自己的 Gradle 工程**（`apps/phone/android`、`apps/wear/android`）：RN Gradle 插件以“一个 JS 入口 + 一个应用模块”为单位做 autolinking 与 JS bundle，强行合并成根 Gradle 多 App 会放大构建风险，收益很低。两个 `app/build.gradle` 都显式把 `root`、`reactNativeDir`、`cliFile`、`hermesCommand` 指向仓库根 `node_modules`，并在 `settings.gradle` 里指定 CLI 路径。
+- **每个 App 保留自己的 Gradle 工程**（`apps/phone/android`、`apps/wear/android`）：RN Gradle 插件以“一个 JS 入口 + 一个应用模块”为单位做 autolinking 与 JS bundle，强行合并成根 Gradle 多 App 会放大构建风险，收益很低。两个 `app/build.gradle` 都显式把 `root`、`reactNativeDir`、`cliFile`、`hermesCommand` 指向仓库根 `node_modules`，并在 `settings.gradle` 里指定 CLI 路径。Gradle 默认只跟踪 app 目录，因此还把 `packages/` 显式加进 Release bundle 任务的输入，避免改了共享代码却打出旧 JS。
 - **没有 `build-logic/` 与 `libs.versions.toml`**：这两者是 Gradle/Kotlin 多模块的版本与约定插件方案；npm 侧对应物是根 `package.json` 的 workspaces + 统一的 devDependencies 版本，Android 侧只有两个薄壳，暂不需要 convention plugins。
 - **`core/model` 零 React Native 依赖**：可以在 Node/Jest 中直接跑，也为将来 Kotlin Multiplatform 或手表原生实现留出边界。
 - **暂不创建 `core/network` / `core/database`**：当前没有后端接口与本地数据库需求，先不建空壳包；接入真实 API 或 Room 同级存储时再按同样规则新增，避免“为结构而结构”。`core/sync` 只保留协议与传输接口，等原生 Data Layer 模块落地后实现。
@@ -50,7 +50,7 @@ SmartWing/
 │  │  ├─ lens/phone/                  # 观察手记
 │  │  ├─ settings/phone/              # 设置与设备页
 │  │  ├─ family/phone/                # 家庭空间
-│  │  └─ home/wear/                   # 手表首页（精简）
+│  │  └─ home/wear/                   # 手表端完整交互（表盘/活动/取景/相册/配对/助手）
 │  └─ testing/                        # 共享 fixture（makeTask 等）
 └─ docs/
 ```
@@ -66,7 +66,7 @@ SmartWing/
 | `@smartwing/core-designsystem` | 颜色/字号/间距、`AppText`/`Sheet` 等基础组件、场景图片 | `core-model`、`core-navigation`、`core-state`、RN 组件库 |
 | `@smartwing/core-sync` | 手机 → 手表快照协议、`WearLink` 传输接口 | `core-model` |
 | `@smartwing/feature-*-phone` | 各业务页面 | 仅 `core-*` |
-| `@smartwing/feature-home-wear` | 手表首页 | 仅 `core-model` |
+| `@smartwing/feature-home-wear` | 手表端完整交互（表盘/活动/取景/相册/配对/助手） | 仅 `core-model`、RN 组件库 |
 | `@smartwing/testing` | 测试 fixture | `core-model` |
 | `@smartwing/app-phone` / `app-wear` | 组装 Provider、导航、原生壳 | 任意 `core-*` / `feature-*` |
 
@@ -102,7 +102,7 @@ SmartWing/
 - `PhoneToWatchMessage` / `WatchToPhoneMessage`：快照、请求快照、任务控制。
 - `WearLink`：`send` / `subscribe` / `available`。
 
-传输层尚未接入。手表端用 `createUnavailableWearLink()` 显示“手机未连接”，不会伪造已同步状态。下一步是在 `apps/*/android` 增加 Wearable Data Layer 的 RN 原生模块，实现 `WearLink` 后替换工厂函数即可，UI 与 feature 不需要改动。
+传输层尚未接入。手表端目前由 `WatchSessionProvider` 维护本地演示状态（配对、活动、影像），界面会明确显示“手机在线/未绑定”，不会伪造真实同步。下一步是在 `apps/*/android` 增加 Wearable Data Layer 的 RN 原生模块，实现 `WearLink` 后把本地的配对、暂停、分段、标记、结束动作改为指令发送即可，页面无需改动。
 
 ## 6. 常用命令
 
@@ -144,11 +144,11 @@ cd apps/wear/android;  .\gradlew.bat assembleDebug
 | --- | --- | --- |
 | 依赖边界 | `npm run check:boundaries` | 通过 |
 | 类型检查 | `npm run typecheck` | 通过 |
-| 单元测试 | `npx jest --runInBand` | 10/10 通过 |
+| 单元测试 | `npx jest --runInBand` | 23/23 通过（含手表交互流程） |
 | 手机 JS 打包 | `npm run bundle:android` | 通过 |
 | 手表 JS 打包 | `npm run bundle:wear` | 通过 |
 | 手机 Android 构建 | `cd apps/phone/android && gradlew assembleDebug` | 通过（`BUILD SUCCESSFUL`，生成 `app-debug.apk`） |
 | 手表 Android 构建 | `cd apps/wear/android && gradlew assembleDebug` | 通过（`BUILD SUCCESSFUL`，生成 `app-debug.apk`） |
-| Lint | `npm run lint` | 0 error（214 条既有 inline-style warning） |
+| Lint | `npm run lint` | 0 error（216 条既有 inline-style warning） |
 
 > `jest` 在沙箱环境中多进程 worker 会被拒绝（`spawn EPERM`），因此本地校验使用 `--runInBand`；正常桌面终端直接 `npm test` 即可。

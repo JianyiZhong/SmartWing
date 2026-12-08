@@ -126,3 +126,11 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Monorepo 下共享代码位于仓库根 packages/，不在 app 的 JS 根目录内。
+// 显式声明为 Release bundle 任务的输入，避免修改 core/feature 后命中缓存、打出旧 JS。
+tasks.configureEach { task ->
+    if (task.name == "createBundleReleaseJsAndAssets") {
+        task.inputs.dir(file("../../../../packages"))
+    }
+}

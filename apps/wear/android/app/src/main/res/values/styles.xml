@@ -1,9 +1,11 @@
 <resources>
 
-    <!-- Base application theme. -->
+    <!-- Wear OS 全屏主题：手表没有标题栏，内容需要铺满圆形表盘。 -->
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
     </style>
 
 </resources>

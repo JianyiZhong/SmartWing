@@ -4,10 +4,10 @@
 
 ```text
 apps/phone（组装）                      apps/wear（组装）
-   │  Provider + 导航 + 全局抽屉            │  Provider + 手表首页
+   │  Provider + 导航 + 全局抽屉            │  挂载 WatchApp + 隐藏状态栏
    ▼                                       ▼
 packages/feature/*/phone                 packages/feature/home/wear
-   │  页面只读 useApp()、调用动作             │  只消费 core/model 类型与文案
+   │  页面只读 useApp()、调用动作             │  表盘/活动/取景/相册/配对/助手
    ▼                                       ▼
 packages/core/state  ←  core/datastore  ←  core/model（纯 TS）
    │
@@ -71,6 +71,8 @@ prepare ──► search ──► execute ──► done
 
 ## 6. 手表端现状
 
-- `apps/wear` 是可独立安装的 RN Wear OS 宿主（`namespace` / `applicationId` 均为 `com.smartwing.wear`）。
-- `feature/home/wear` 只展示连接状态、电量与进行中任务；手机 ↔ 手表传输层尚未接入，界面明确显示“手机未连接 · 本机缓存”，不伪造同步状态。
-- 接入 Data Layer 后，手机端发布 `WearSnapshot`，手表端订阅同一协议即可，无需改动 feature 的展示层。
+- `apps/wear` 是可独立安装的 RN Wear OS 宿主（`namespace` / `applicationId` 均为 `com.smartwing.wear`），只负责挂载 `WatchApp` 与隐藏状态栏。
+- `feature/home/wear` 已实现表盘、活动三页、取景器、腕上影像、手机配对、近期活动与腕上助手；状态由 `WatchSessionProvider` 本地维护，并按 `smartwing-watch-v1` 持久化。
+- 界面按圆形安全区排版（水平 17%、垂直 13% 内边距），返回键按「抽屉 → 取景器 → 活动 → 表盘」回退。
+- 手机 ↔ 手表传输层尚未接入：配对是本地演示（任意 6 位数字），设备电量/飞行锁为演示值，界面不伪造“已同步”状态。
+- 接入 Wearable Data Layer 后，手机端发布 `WearSnapshot`，手表端用自己的 `WearLink` 实现订阅并把 `WatchSessionProvider` 的本地动作改写为指令发送，即可保持现有页面不变。

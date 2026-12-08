@@ -1,30 +1,22 @@
 /**
- * 智翼手表端入口：全局状态复用 core/state，首页由 feature/home/wear 提供。
- * 手机 ↔ 手表同步的传输层尚未接入，当前以本机演示数据运行。
+ * 智翼手表端入口。
+ *
+ * 界面与状态均在 @smartwing/feature-home-wear 中实现；应用模块只负责挂载与
+ * 隐藏系统状态栏，保持「应用只做组装」的依赖方向。
  */
-import React, {useMemo} from 'react';
+import React from 'react';
 import {StatusBar, StyleSheet, View} from 'react-native';
-import {AppProvider, useApp} from '@smartwing/core-state';
-import {createUnavailableWearLink} from '@smartwing/core-sync';
-import {WearHomeScreen} from '@smartwing/feature-home-wear';
-
-function WearShell() {
-  const {device, activeTask} = useApp();
-  const link = useMemo(() => createUnavailableWearLink(), []);
-  return <WearHomeScreen device={device} task={activeTask ?? null} synced={link.available} />;
-}
+import {WatchApp} from '@smartwing/feature-home-wear';
 
 export default function App() {
   return (
     <View style={styles.root}>
       <StatusBar hidden />
-      <AppProvider>
-        <WearShell />
-      </AppProvider>
+      <WatchApp />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {flex: 1, backgroundColor: '#0B1116'},
+  root: {flex: 1, backgroundColor: '#161916'},
 });
